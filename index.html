@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PneumoScan Pro — AI Diagnostic System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#07111f;--navy2:#0d1f36;--navy3:#132944;
+  --blue:#2563eb;--blue-lt:#3b82f6;--sky:#dbeafe;
+  --teal:#0d9488;--teal-lt:#99f6e4;
+  --violet:#7c3aed;--violet-lt:#ede9fe;
+  --amber:#d97706;--amber-lt:#fef3c7;
+  --danger:#dc2626;--danger-lt:#fee2e2;
+  --success:#16a34a;--success-lt:#dcfce7;
+  --white:#fff;--off:#f8fafc;
+  --g100:#f1f5f9;--g200:#e2e8f0;--g300:#cbd5e1;
+  --g400:#94a3b8;--g500:#64748b;--g600:#475569;--g800:#1e293b;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 8px 24px rgba(7,17,31,.09);
+  --radius:12px;
+  --font:'IBM Plex Sans',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --display:'Syne',sans-serif;
+  --role-color:var(--blue);
+}
+body{font-family:var(--font);background:var(--off);color:var(--g800);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--g300);border-radius:2px}
+
+/* ── LOGIN ── */
+#loginPage{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:var(--navy);position:relative;overflow:hidden;
+}
+.login-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 20% 40%,rgba(37,99,235,.18) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 80% at 80% 70%,rgba(13,148,136,.12) 0%,transparent 60%);
+}
+.login-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.login-box{
+  position:relative;z-index:1;width:420px;
+  background:rgba(13,31,54,.8);border:1px solid rgba(255,255,255,.08);
+  border-radius:20px;padding:40px;backdrop-filter:blur(20px);
+  box-shadow:0 24px 80px rgba(0,0,0,.5);
+}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.login-logo-icon{width:44px;height:44px;background:var(--blue);border-radius:10px;display:grid;place-items:center;font-size:20px}
+.login-logo-text{font-family:var(--display);font-size:1.3rem;font-weight:800;color:#fff}
+.login-logo-text span{color:var(--blue-lt)}
+.login-title{font-family:var(--display);font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:6px}
+.login-sub{font-size:.82rem;color:rgba(255,255,255,.45);margin-bottom:28px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:.72rem;font-weight:600;color:rgba(255,255,255,.5);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase}
+.form-control{
+  width:100%;padding:11px 14px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;color:#fff;font-family:var(--font);font-size:.85rem;outline:none;
+  transition:border-color .2s,background .2s;
+}
+.form-control:focus{border-color:var(--blue-lt);background:rgba(255,255,255,.09)}
+.form-control option{background:var(--navy2);color:#fff}
+.btn-login{
+  width:100%;padding:12px;background:var(--blue);border:none;border-radius:9px;
+  color:#fff;font-family:var(--display);font-size:.9rem;font-weight:700;
+  cursor:pointer;letter-spacing:.3px;transition:background .15s,transform .1s;margin-top:8px;
+}
+.btn-login:hover{background:#1d4ed8;transform:translateY(-1px)}
+.login-hint{margin-top:20px;padding:14px;background:rgba(255,255,255,.04);border-radius:8px;border:1px solid rgba(255,255,255,.06)}
+.login-hint-title{font-size:.68rem;font-weight:600;color:var(--blue-lt);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.login-hint-row{display:flex;justify-content:space-between;font-size:.72rem;color:rgba(255,255,255,.4);padding:3px 0}
+.login-hint-row strong{color:rgba(255,255,255,.7);font-family:var(--mono)}
+
+/* ── APP SHELL ── */
+/* FIX: height:100vh (not min-height) so the shell never grows beyond the screen */
+#appShell{display:none;height:100vh;flex-direction:column}
+#appShell.visible{display:flex}
+
+/* ── TOPBAR ── */
+.topbar{
+  height:56px;background:var(--navy2);border-bottom:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;padding:0 20px;gap:16px;
+  flex-shrink:0;z-index:100;
+}
+.topbar-logo{font-family:var(--display);font-size:1rem;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.topbar-logo span{color:var(--blue-lt)}
+.topbar-sep{width:1px;height:20px;background:rgba(255,255,255,.1)}
+.topbar-page{font-size:.82rem;color:rgba(255,255,255,.5);font-weight:500}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.topbar-user{display:flex;align-items:center;gap:10px}
+.topbar-avatar{
+  width:32px;height:32px;border-radius:8px;display:grid;place-items:center;
+  font-family:var(--display);font-size:.75rem;font-weight:700;color:#fff;
+  background:var(--role-color);flex-shrink:0;
+}
+.topbar-name{font-size:.8rem;font-weight:600;color:#fff}
+.topbar-role{font-size:.68rem;color:rgba(255,255,255,.45);margin-top:1px}
+.role-pill{padding:3px 10px;border-radius:20px;font-size:.65rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.role-admin      {background:rgba(124,58,237,.2);color:#a78bfa;border:1px solid rgba(124,58,237,.3)}
+.role-radiologist{background:rgba(37,99,235,.2);color:#93c5fd;border:1px solid rgba(37,99,235,.3)}
+.role-doctor     {background:rgba(13,148,136,.2);color:#5eead4;border:1px solid rgba(13,148,136,.3)}
+.role-nurse      {background:rgba(217,119,6,.2);color:#fcd34d;border:1px solid rgba(217,119,6,.3)}
+.btn-topbar{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  color:rgba(255,255,255,.7);padding:5px 12px;border-radius:7px;
+  cursor:pointer;font-size:.75rem;font-family:var(--font);font-weight:500;transition:background .15s;
+}
+.btn-topbar:hover{background:rgba(255,255,255,.13)}
+
+/* ── LAYOUT ── */
+/* FIX: flex:1 + min-height:0 so this row fills remaining space without overflow */
+.app-body{display:flex;flex:1;min-height:0;overflow:hidden}
+
+/* ── SIDEBAR ── */
+/* FIX: no position:sticky needed — overflow:hidden on .app-body keeps it in place */
+.sidebar{
+  width:224px;min-width:224px;background:var(--navy);
+  border-right:1px solid rgba(255,255,255,.05);
+  display:flex;flex-direction:column;padding:12px 0;
+  transition:width .25s;
+  overflow-y:auto;overflow-x:hidden;   /* sidebar scrolls its own nav if needed */
+  flex-shrink:0;
+}
+.sidebar-section{font-size:.6rem;font-weight:700;letter-spacing:1.4px;color:rgba(255,255,255,.25);padding:14px 20px 5px;text-transform:uppercase;white-space:nowrap}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 16px;
+  cursor:pointer;color:rgba(255,255,255,.5);font-size:.82rem;font-weight:500;
+  border-left:3px solid transparent;transition:all .15s;white-space:nowrap;
+  border-radius:0 8px 8px 0;margin:0 8px 1px 0;
+}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.85)}
+.nav-item.active{background:rgba(37,99,235,.2);color:#fff;border-left-color:var(--blue-lt)}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:.6rem;font-weight:700;border-radius:9px;padding:2px 6px}
+
+/* ── MAIN ── */
+/* FIX: only this area scrolls */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;padding:22px 24px;background:var(--off);min-height:0}.main>*{margin-bottom:20px}.main>*:last-child{margin-bottom:0}
+
+/* ── COMPONENTS ── */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.page-title{font-family:var(--display);font-size:1.2rem;font-weight:700;color:var(--navy)}
+.page-sub{font-size:.75rem;color:var(--g400);margin-top:2px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{padding:8px 16px;border-radius:8px;font-family:var(--font);font-size:.78rem;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-outline{background:var(--white);border:1.5px solid var(--g200);color:var(--g600)}
+.btn-outline:hover{border-color:var(--blue);color:var(--blue)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#b91c1c}
+.btn-sm{padding:5px 12px;font-size:.72rem}
+.btn-xs{padding:3px 9px;font-size:.68rem}
+
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--g200);overflow:hidden}
+.card-header{padding:14px 18px 10px;border-bottom:1px solid var(--g100);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-family:var(--display);font-size:.88rem;font-weight:700;color:var(--navy)}
+.card-body{padding:18px}
+.card-body.p0{padding:0}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--g200);padding:16px 18px;display:flex;align-items:center;gap:14px}
+.stat-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.stat-icon svg{width:18px;height:18px}
+.si-blue  {background:var(--sky);color:var(--blue)}
+.si-red   {background:var(--danger-lt);color:var(--danger)}
+.si-green {background:var(--success-lt);color:var(--success)}
+.si-teal  {background:var(--teal-lt);color:var(--teal)}
+.si-violet{background:var(--violet-lt);color:var(--violet)}
+.si-amber {background:var(--amber-lt);color:var(--amber)}
+.stat-val{font-family:var(--display);font-size:1.55rem;font-weight:700;color:var(--g800);line-height:1}
+.stat-lbl{font-size:.72rem;color:var(--g400);margin-top:2px;font-weight:500}
+.stat-delta{font-size:.68rem;margin-top:4px;font-weight:600}
+.delta-up{color:var(--success)}
+.delta-dn{color:var(--danger)}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:3px 8px;border-radius:5px;font-size:.65rem;font-weight:700;letter-spacing:.3px}
+.badge-severe      {background:var(--danger-lt);color:var(--danger)}
+.badge-moderate    {background:var(--amber-lt);color:var(--amber)}
+.badge-mild        {background:var(--success-lt);color:var(--success)}
+.badge-pending     {background:var(--g100);color:var(--g400)}
+.badge-active      {background:var(--sky);color:var(--blue)}
+.badge-admin       {background:var(--violet-lt);color:var(--violet)}
+.badge-radiologist {background:var(--sky);color:var(--blue)}
+.badge-doctor      {background:var(--teal-lt);color:var(--teal)}
+.badge-nurse       {background:var(--amber-lt);color:var(--amber)}
+.badge-success     {background:var(--success-lt);color:var(--success)}
+.badge-info        {background:var(--sky);color:var(--blue)}
+.badge-warning     {background:var(--amber-lt);color:var(--amber)}
+.badge-alert       {background:var(--danger-lt);color:var(--danger)}
+
+/* ── ALERT BANNER ── */
+.alert-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:9px;font-size:.8rem}
+.ab-danger{background:#fff5f5;border:1px solid #fecaca;color:#991b1b}
+.ab-warn  {background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.ab-info  {background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+.ab-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;animation:pulse 1.5s infinite}
+.ab-danger .ab-dot{background:var(--danger)}
+.ab-warn   .ab-dot{background:var(--amber)}
+.ab-info   .ab-dot{background:var(--blue)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+thead th{text-align:left;padding:9px 12px;font-size:.65rem;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.7px;border-bottom:2px solid var(--g200);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--g100);transition:background .1s}
+tbody tr:hover{background:#f8fbff}
+tbody td{padding:10px 12px;color:var(--g600);vertical-align:middle}
+.td-name{font-weight:600;color:var(--g800)}
+.td-sub{font-size:.68rem;color:var(--g400);margin-top:1px;font-family:var(--mono)}
+.td-actions{display:flex;gap:4px;align-items:center}
+
+/* ── FORM ── */
+.form-row{margin-bottom:14px}
+.form-lbl{display:block;font-size:.7rem;font-weight:700;color:var(--navy);margin-bottom:5px;letter-spacing:.3px}
+.form-inp{width:100%;padding:9px 12px;border:1.5px solid var(--g200);border-radius:8px;font-family:var(--font);font-size:.82rem;color:var(--g800);outline:none;transition:border-color .15s;background:#fff}
+.form-inp:focus{border-color:var(--blue)}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(7,17,31,.65);backdrop-filter:blur(6px);z-index:300;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{background:var(--white);border-radius:16px;width:92%;max-width:580px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.3);transform:scale(.94);transition:transform .2s}
+.modal-overlay.open .modal-box{transform:scale(1)}
+.modal-head{background:var(--navy2);color:#fff;padding:16px 22px;display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-family:var(--display);font-size:.92rem;font-weight:700}
+.modal-close{background:none;border:none;color:rgba(255,255,255,.6);font-size:1.1rem;cursor:pointer;line-height:1}
+.modal-body{padding:22px;max-height:70vh;overflow-y:auto}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--g100)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;z-index:999;background:var(--navy);color:#fff;padding:11px 18px;border-radius:9px;font-size:.8rem;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(70px);opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);max-width:340px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--success)}
+.toast.error{background:var(--danger)}
+
+/* ── ACCESS DENIED ── */
+.access-denied{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;gap:14px}
+.access-denied .icon{font-size:3rem}
+.access-denied h3{font-family:var(--display);font-size:1.1rem;font-weight:700;color:var(--navy)}
+.access-denied p{font-size:.82rem;color:var(--g400);max-width:320px}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed var(--g200);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .15s}
+.upload-zone:hover{border-color:var(--blue-lt);background:var(--sky)}
+.upload-zone p{font-size:.8rem;color:var(--g500)}
+.upload-zone p strong{color:var(--blue)}
+
+/* ── RISK BAR ── */
+.risk-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;background:var(--g100);border-radius:8px;flex-wrap:wrap}
+.risk-pct{font-family:var(--display);font-size:1.5rem;font-weight:800;color:var(--danger);min-width:54px}
+.risk-bar-w{flex:1;min-width:80px;height:7px;background:var(--g200);border-radius:4px;overflow:hidden}
+.risk-bar{height:100%;background:linear-gradient(90deg,var(--amber),var(--danger));border-radius:4px;transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+
+/* ── VITALS ── */
+.vitals-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vital-chip{background:var(--g100);border-radius:7px;padding:8px 12px;text-align:center;min-width:70px}
+.vc-val{font-family:var(--display);font-size:1rem;font-weight:700;color:var(--navy)}
+.vc-val.warn{color:var(--danger)}
+.vc-lbl{font-size:.62rem;color:var(--g400);margin-top:2px}
+
+/* ── PERMISSION GRID ── */
+.perm-grid{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--g200);border-radius:10px;overflow:hidden}
+.pg-header{background:var(--navy);color:#fff;padding:10px 12px;font-size:.7rem;font-weight:700;text-align:center;font-family:var(--display)}
+.pg-header.module{text-align:left;background:var(--g100);color:var(--navy)}
+.pg-row{display:contents}
+.pg-cell{padding:8px 12px;border-bottom:1px solid var(--g100);border-right:1px solid var(--g100);font-size:.72rem;color:var(--g600);display:flex;align-items:center}
+.pg-cell.module{font-weight:600;color:var(--navy);background:var(--g100)}
+.pg-cell.center{justify-content:center}
+.tick{color:var(--success);font-size:.9rem}
+.cross{color:var(--g300);font-size:.9rem}
+.partial{color:var(--amber);font-size:.72rem;font-weight:700}
+
+/* ── LAYOUT HELPERS ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+/* ── FINDINGS ── */
+.finding-item{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--g100);font-size:.78rem;color:var(--g600)}
+.finding-item:last-child{border-bottom:none}
+.fdot{width:5px;height:5px;border-radius:50%;background:var(--navy);margin-top:5px;flex-shrink:0}
+
+/* ── X-RAY / GRAD-CAM COMPARISON ── */
+.xray-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.xray-panel img{width:100%;height:auto;max-height:360px;object-fit:contain;border-radius:10px;border:1px solid var(--g200);background:var(--g100);display:block;margin:0 auto}
+.xray-empty{height:220px;display:grid;place-items:center;background:var(--g100);border-radius:10px;color:var(--g400);font-size:.7rem;text-align:center;padding:10px}
+.xray-cap{font-size:.66rem;font-weight:700;color:var(--g500);margin-top:6px;text-align:center;text-transform:uppercase;letter-spacing:.4px}
+.attn-legend{display:flex;gap:14px;align-items:center;margin-top:10px;padding:8px 12px;background:var(--g100);border-radius:8px;font-size:.7rem;color:var(--g600);flex-wrap:wrap}
+.attn-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+.xray-disclaimer{font-size:.68rem;color:var(--g400);font-style:italic;margin-top:8px;line-height:1.4}
+
+/* ── REPORT DOCUMENT ── */
+.rpt-doc{background:#fff;color:#1e293b;font-family:Georgia,serif;font-size:13px;line-height:1.6;padding:0}
+.rpt-header{background:#0f2044;color:#fff;padding:22px 28px 16px;display:flex;align-items:center;justify-content:space-between}
+.rpt-logo{font-size:1.35rem;font-weight:700;letter-spacing:-.5px}
+.rpt-logo span{color:#2dd4bf}
+.rpt-meta{text-align:right;font-size:.72rem;opacity:.85}
+.rpt-section{padding:14px 28px 0}
+.rpt-section-title{font-size:.65rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-bottom:10px}
+.rpt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px}
+.rpt-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.rpt-field label{font-size:.6rem;font-weight:700;text-transform:uppercase;color:#94a3b8;display:block}
+.rpt-field span{font-size:.82rem;color:#1e293b}
+.rpt-severity-bar{display:flex;align-items:center;gap:14px;padding:14px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;margin-top:10px}
+.rpt-sev-pill{padding:6px 18px;border-radius:20px;font-weight:700;font-size:.9rem;letter-spacing:.03em}
+.rpt-sev-mild{background:#dcfce7;color:#166534}
+.rpt-sev-moderate{background:#fef9c3;color:#854d0e}
+.rpt-sev-severe{background:#fee2e2;color:#991b1b}
+.rpt-conf-bar{flex:1;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
+.rpt-conf-fill{height:100%;border-radius:4px;transition:width .4s}
+.rpt-findings{padding:12px 28px 0}
+.rpt-finding-item{display:flex;gap:8px;padding:4px 0;font-size:.8rem;color:#374151}
+.rpt-finding-item::before{content:"•";color:#0f2044;flex-shrink:0}
+.rpt-sig{padding:18px 28px 22px;display:flex;justify-content:space-between;font-size:.72rem;color:#64748b;border-top:2px solid #0f2044;margin-top:14px}
+.rpt-actions{display:flex;gap:10px;padding:12px 0 0;justify-content:flex-end}
+.rpt-risk-pill{display:inline-block;background:#fef3c7;color:#92400e;border-radius:10px;padding:1px 8px;font-size:.65rem;font-weight:600;margin:2px}
+
+
+/* ── FOOTER ── */
+.app-footer{
+  height:36px;background:var(--navy2);border-top:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  flex-shrink:0;padding:0 20px;
+}
+.app-footer span{font-size:.7rem;color:rgba(255,255,255,.35);font-family:var(--font)}
+.app-footer strong{color:rgba(255,255,255,.55);font-weight:600}
+.app-footer .footer-sep{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.2)}
+
+/* ── PRINT STYLES ── */
+@media print{
+  body>*{display:none!important}
+  #printArea,#printArea *{display:block!important;visibility:visible!important}
+  #printArea{position:fixed;inset:0;background:#fff;z-index:99999;overflow:auto}
+  .rpt-actions{display:none!important}
+  .modal-overlay,.modal-box{display:none!important}
+}
+</style>
+</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<body>
+
+<div id="loginPage">
+  <div class="login-bg"></div>
+  <div class="login-grid"></div>
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🫁</div>
+      <div class="login-logo-text">Pneumo<span>Scan</span> Pro</div>
+    </div>
+    <div class="login-title">Welcome back</div>
+    <div class="login-sub">Sign in to access the AI Diagnostic System</div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-control" id="loginUser" type="text" placeholder="Enter your username" value="admin">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-control" id="loginPass" type="password" placeholder="Enter your password" value="admin123">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Login</label>
+      <select class="form-control" id="loginRole" onchange="prefillLogin(this.value)">
+        <option value="admin">Administrator</option>
+        <option value="radiologist">Radiologist</option>
+        <option value="doctor">Doctor</option>
+        <option value="nurse">Nurse</option>
+      </select>
+    </div>
+    <button class="btn-login" onclick="doLogin()">Sign In →</button>
+    <div class="login-hint">
+      <div class="login-hint-title">Demo Credentials</div>
+      <div class="login-hint-row"><span>Admin</span><strong>admin / admin123</strong></div>
+      <div class="login-hint-row"><span>Radiologist</span><strong>dr_mdoe / pass123</strong></div>
+      <div class="login-hint-row"><span>Doctor</span><strong>dr_amina / pass123</strong></div>
+      <div class="login-hint-row"><span>Nurse</span><strong>nurse_grace / pass123</strong></div>
+    </div>
+  </div>
+</div>
+
+<div id="appShell">
+  <header class="topbar">
+    <div class="topbar-logo">🫁 Pneumo<span>Scan</span></div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-page" id="topbarPage">Dashboard</div>
+    <div class="topbar-right">
+      <div class="topbar-user">
+        <div class="topbar-avatar" id="topbarAvatar">A</div>
+        <div>
+          <div class="topbar-name" id="topbarName">Dr. Admin</div>
+          <div class="topbar-role"><span class="role-pill role-admin" id="topbarRolePill">Admin</span></div>
+        </div>
+      </div>
+      <button class="btn-topbar" onclick="doLogout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-section">Main</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item perm-patients" data-page="patients" onclick="navigate('patients')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Patients <span class="nav-badge" id="navPatientBadge">0</span>
+      </div>
+      <div class="nav-item perm-scans" data-page="scans" onclick="navigate('scans')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Scans
+      </div>
+      <div class="nav-item perm-results" data-page="results" onclick="navigate('results')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        AI Results
+      </div>
+      <div class="sidebar-section">Clinical</div>
+      <div class="nav-item perm-reports" data-page="reports" onclick="navigate('reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Reports
+      </div>
+      <div class="nav-item perm-referrals" data-page="referrals" onclick="navigate('referrals')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        Referrals
+      </div>
+      <div class="nav-item perm-treatments" data-page="treatments" onclick="navigate('treatments')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Treatments
+      </div>
+      <div class="sidebar-section perm-admin">Admin</div>
+      <div class="nav-item perm-users" data-page="users" onclick="navigate('users')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        User Management
+      </div>
+      <div class="nav-item perm-analytics" data-page="analytics" onclick="navigate('analytics')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </div>
+      <div class="nav-item perm-audit" data-page="audit" onclick="navigate('audit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Audit Log
+      </div>
+      <div class="nav-item perm-permissions" data-page="permissions" onclick="navigate('permissions')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Roles &amp; Permissions
+      </div>
+    </aside>
+
+    <main class="main" id="mainContent"></main>
+  </div>
+  <footer class="app-footer">
+    <span>Developed by <strong>Peter Carst</strong></span>
+    <div class="footer-sep"></div>
+    <span>Powered by <strong>uhAi_2930</strong></span>
+  </footer>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="closeModalClick(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">Modal</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = 'api/';
+let currentToken = null, currentUser = null, currentPage = '';
+
+function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(d) {
+    if (!d) return '—';
+    try { return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); } catch(e){ return d; }
+}
+function fmtPct(v) {
+    if (v == null) return '—';
+    const pct = parseFloat(v);
+    if (isNaN(pct)) return '—';
+    if (pct === 0) return '0%';
+    if (pct < 1) return pct.toFixed(1) + '%';
+    if (pct < 10) return pct.toFixed(1) + '%';
+    return Math.round(pct) + '%';
+}
+function fmtScore(v) {
+    if (v == null) return '—';
+    const pct = parseFloat(v);
+    if (isNaN(pct)) return '—';
+    if (pct === 0) return '0%';
+    if (pct < 1) return pct.toFixed(1) + '%';
+    if (pct < 10) return pct.toFixed(1) + '%';
+    return Math.round(pct) + '%';
+}
+function sevBadge(s) {
+    const key = s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+    const m={Severe:'badge-severe',Moderate:'badge-moderate',Mild:'badge-mild',Normal:'badge-mild',None:'badge-mild'};
+    return `<span class="badge ${m[key]||'badge-pending'}">${esc(key||'—')}</span>`;
+}
+function setHTML(h) { document.getElementById('mainContent').innerHTML = h; }
+function showToast(msg, type='') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast'+(type?' '+type:''); t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 4000);
+}
+function canSee(arr) {
+    const perms = currentUser?.permissions || [];
+    return arr.some(p => perms.includes(p));
+}
+function denied() {
+    setHTML(`<div class="access-denied"><div class="icon">🔒</div><h3>Access Denied</h3><p>You don't have permission to view this page.</p></div>`);
+}
+function openModal(title, bodyHTML, opts='') {
+    const footerHTML = typeof opts==='string' ? opts : (opts.footer||'');
+    const wide = typeof opts==='object' && opts.wide;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHTML + (footerHTML?`<div class="modal-footer">${footerHTML}</div>`:'');
+    const box = document.querySelector('.modal-box');
+    if(box) box.style.maxWidth = wide ? '860px' : '';
+    document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function closeModalClick(e) { if (e.target===document.getElementById('modal')) closeModal(); }
+async function apiFetch(endpoint, options={}) {
+    const headers = {};
+    if (currentToken) headers['Authorization'] = `Bearer ${currentToken}`;
+    if (options.body && !(options.body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(options.body);
+    }
+    const res = await fetch(API_BASE + endpoint, {...options, headers});
+    const text = await res.text();
+    if (!res.ok) {
+        let msg = text;
+        try { msg = JSON.parse(text).error || text; } catch(e) {}
+        throw new Error(msg || `HTTP ${res.status}`);
+    }
+    return JSON.parse(text);
+}
+function prefillLogin(role) {
+    const c={admin:{u:'admin',p:'admin123'},radiologist:{u:'dr_mdoe',p:'pass123'},doctor:{u:'dr_amina',p:'pass123'},nurse:{u:'nurse_grace',p:'pass123'}}[role];
+    if (c) { document.getElementById('loginUser').value=c.u; document.getElementById('loginPass').value=c.p; }
+}
+async function doLogin() {
+    const username=document.getElementById('loginUser').value.trim();
+    const password=document.getElementById('loginPass').value;
+    try {
+        const data = await apiFetch('auth.php',{method:'POST',body:{username,password}});
+        currentToken = data.token; currentUser = data.user;
+        currentUser.permissions = data.permissions || [];
+        localStorage.setItem('pneumoscan_token', currentToken);
+        document.getElementById('loginPage').style.display='none';
+        document.getElementById('appShell').classList.add('visible');
+        applyRole(); navigate('dashboard');
+        showToast('Welcome, '+(currentUser.name||'User')+'!','success');
+    } catch(e) { showToast(e.message||'Invalid credentials','error'); }
+}
+function doLogout() { localStorage.removeItem('pneumoscan_token'); location.reload(); }
+function applyRole() {
+    const r=currentUser.role||'user';
+    const colors={admin:'#7c3aed',radiologist:'#2563eb',doctor:'#0d9488',nurse:'#d97706'};
+    document.documentElement.style.setProperty('--role-color',colors[r]||'#2563eb');
+    document.getElementById('topbarAvatar').textContent=(currentUser.name||'?').charAt(0);
+    document.getElementById('topbarName').textContent=currentUser.name||'User';
+    const pill=document.getElementById('topbarRolePill');
+    pill.textContent=r.charAt(0).toUpperCase()+r.slice(1); pill.className=`role-pill role-${r}`;
+    const perms=currentUser.permissions||[];
+    const show=(cls,cond)=>document.querySelectorAll('.'+cls).forEach(el=>el.style.display=cond?'':'none');
+    show('perm-patients', perms.some(p=>['view_all_patients','view_own_patients'].includes(p)));
+    show('perm-scans',    perms.some(p=>['view_all_scans','view_own_scans'].includes(p)));
+    show('perm-results',  perms.some(p=>['view_all_results','view_own_results'].includes(p)));
+    show('perm-reports',  perms.some(p=>['view_all_reports','view_own_reports','generate_report'].includes(p)));
+    show('perm-referrals',perms.some(p=>['view_all_referrals','view_own_referrals'].includes(p)));
+    show('perm-treatments',perms.some(p=>['view_all_treatments','view_own_treatments'].includes(p)));
+    show('perm-users',    perms.includes('manage_users'));
+    show('perm-analytics',perms.includes('view_analytics'));
+    show('perm-audit',    perms.includes('view_audit_log'));
+    show('perm-admin',    perms.includes('manage_users')||perms.includes('view_analytics')||perms.includes('view_audit_log'));
+    show('perm-permissions', true);
+}
+function navigate(page) {
+    currentPage=page;
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+    document.getElementById('topbarPage').textContent=page.charAt(0).toUpperCase()+page.slice(1);
+    setHTML('<div style="padding:80px;text-align:center;color:#94a3b8">Loading…</div>');
+    const pages={dashboard,patients,scans,results,reports,referrals,treatments,users,analytics,audit,permissions};
+    if (pages[page]) pages[page]();
+    else setHTML('<div style="padding:60px;text-align:center"><h3>Coming soon</h3></div>');
+}
+async function dashboard() {
+    // Only fetch what the current user has permission to see
+    const canPts  = canSee(['view_all_patients','view_own_patients']);
+    const canRes  = canSee(['view_all_results','view_own_results']);
+    const canScns = canSee(['view_all_scans','view_own_scans']);
+
+    const [pts, res] = await Promise.all([
+        canPts ? apiFetch('patients.php').catch(e=>{console.error('patients:',e.message);return[];}) : Promise.resolve([]),
+        canRes ? apiFetch('results.php').catch(e=>{console.error('results:',e.message);return[];})   : Promise.resolve([]),
+    ]);
+
+    const badge = document.getElementById('navPatientBadge');
+    if (badge) badge.textContent = pts.length || '';
+
+    const severe   = res.filter(r=>(r.severity||r.severity_level)==='Severe').length;
+    const reviewed = res.filter(r=>r.reviewed||r.reviewed_by).length;
+
+    // Build stat cards only for what this role can access
+    const statCards = [
+        canPts ? `<div class="stat-card"><div class="stat-icon si-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div><div class="stat-val">${pts.length}</div><div class="stat-lbl">Total Patients</div></div></div>` : '',
+        canRes  ? `<div class="stat-card"><div class="stat-icon si-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="stat-val">${res.length}</div><div class="stat-lbl">AI Results</div></div></div>` : '',
+        canRes  ? `<div class="stat-card"><div class="stat-icon si-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><div class="stat-val">${severe}</div><div class="stat-lbl">Severe Cases</div></div></div>` : '',
+        canRes  ? `<div class="stat-card"><div class="stat-icon si-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div><div class="stat-val">${reviewed}</div><div class="stat-lbl">Reviewed</div></div></div>` : '',
+    ].filter(Boolean);
+
+    // If no stat cards available for this role show a welcome message instead
+    const statsSection = statCards.length
+        ? `<div class="stats-row" style="grid-template-columns:repeat(${statCards.length},1fr)">${statCards.join('')}</div>`
+        : `<div class="alert-banner ab-info"><div class="ab-dot"></div><span>Welcome! Use the menu on the left to access your available features.</span></div>`;
+
+    // Recent patients table — only if allowed
+    const recentPts = canPts
+        ? `<div class="card">
+            <div class="card-header"><span class="card-title">Recent Patients</span><button class="btn btn-outline btn-sm" onclick="navigate('patients')">View All</button></div>
+            <div class="card-body p0"><div class="tbl-wrap"><table>
+                <thead><tr><th>Patient</th><th>Age</th><th>Gender</th><th>SpO₂</th></tr></thead>
+                <tbody>${pts.slice(0,5).map(p=>`<tr><td><div class="td-name">${esc(p.name||'—')}</div><div class="td-sub">${esc(p.uid||p.patient_uid||'')}</div></td><td>${p.age||'—'}</td><td>${p.gender||'—'}</td><td>${p.spo2!=null?p.spo2+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">No patients yet</td></tr>'}</tbody>
+            </table></div></div>
+          </div>`
+        : `<div class="card"><div class="card-body" style="text-align:center;padding:40px;color:#94a3b8">
+            <div style="font-size:2rem;margin-bottom:8px">🔒</div>
+            <div style="font-weight:600;color:#64748b">Patients</div>
+            <div style="font-size:.8rem;margin-top:4px">No access for your role</div>
+          </div></div>`;
+
+    // Recent AI results table — only if allowed
+    const recentRes = canRes
+        ? `<div class="card">
+            <div class="card-header"><span class="card-title">Recent AI Results</span><button class="btn btn-outline btn-sm" onclick="navigate('results')">View All</button></div>
+            <div class="card-body p0"><div class="tbl-wrap"><table>
+                <thead><tr><th>Patient</th><th>Diagnosis</th><th>Severity</th><th>Conf.</th></tr></thead>
+                <tbody>${res.slice(0,5).map(r=>`<tr><td class="td-name">${esc(r.patient_name||'—')}</td><td>${esc(r.diagnosis||'—')}</td><td>${sevBadge(r.severity||r.severity_level)}</td><td>${fmtPct(r.conf)}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">No results yet</td></tr>'}</tbody>
+            </table></div></div>
+          </div>`
+        : `<div class="card"><div class="card-body" style="text-align:center;padding:40px;color:#94a3b8">
+            <div style="font-size:2rem;margin-bottom:8px">🔒</div>
+            <div style="font-weight:600;color:#64748b">AI Results</div>
+            <div style="font-size:.8rem;margin-top:4px">No access for your role</div>
+          </div></div>`;
+
+    setHTML(`
+    <div class="page-header">
+        <div><div class="page-title">Welcome, ${esc(currentUser.name?.split(' ')[0]||'User')} 👋</div>
+        <div class="page-sub">${esc(currentUser.dept||'')} — ${esc((currentUser.role||'').toUpperCase())}</div></div>
+        <div class="hbtns">
+            ${canSee(['create_patient'])?`<button class="btn btn-primary" onclick="openAddPatient()">＋ New Patient</button>`:''}
+            ${canSee(['upload_scan'])?`<button class="btn btn-outline" onclick="openUploadScan()">📤 Upload Scan</button>`:''}
+        </div>
+    </div>
+    ${severe>0?`<div class="alert-banner ab-danger"><div class="ab-dot"></div><span><strong>${severe} Severe Case${severe>1?'s':''}</strong> — Immediate review required.</span></div>`:''}
+    ${statsSection}
+    <div class="two-col">${recentPts}${recentRes}</div>`);
+}
+async function patients() {
+    if (!canSee(['view_all_patients','view_own_patients'])) return denied();
+    try {
+        const pts = await apiFetch('patients.php');
+        const badge=document.getElementById('navPatientBadge');
+        if(badge) badge.textContent=pts.length||'';
+        const canAdd=canSee(['create_patient']), canEdit=canSee(['edit_patient']), canDel=canSee(['delete_patient']);
+        setHTML(`
+        <div class="page-header">
+            <div><div class="page-title">Patients</div><div class="page-sub">${pts.length} record${pts.length!==1?'s':''}</div></div>
+            <div class="hbtns">${canAdd?`<button class="btn btn-primary" onclick="openAddPatient()">＋ Register Patient</button>`:''}</div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Patient Registry</span>
+                <input class="form-inp" id="patSearch" style="width:260px" placeholder="Search…" onkeyup="filterPatients()">
+            </div>
+            <div class="card-body p0"><div class="tbl-wrap">
+                <table id="patTable">
+                    <thead><tr><th>UID</th><th>Name</th><th>Age</th><th>Gender</th><th>SpO₂</th><th>Comorbidities</th><th>Registered By</th><th>Actions</th></tr></thead>
+                    <tbody>${pts.map(p=>{
+                        const c=[p.diabetes&&'DM',p.hiv&&'HIV',p.smoker&&'Smoker',p.immunocomp&&'Immuno.'].filter(Boolean).join(', ')||'None';
+                        return `<tr>
+                            <td><span class="td-sub">${esc(p.uid||p.patient_uid||'—')}</span></td>
+                            <td><div class="td-name">${esc(p.name||'—')}</div></td>
+                            <td>${p.age||'—'}</td><td>${p.gender||'—'}</td>
+                            <td>${p.spo2!=null?p.spo2+'%':'—'}</td>
+                            <td style="font-size:.72rem">${esc(c)}</td>
+                            <td><span class="td-sub">${esc(p.owner_name||'—')}</span></td>
+                            <td class="td-actions">
+                                <button class="btn btn-outline btn-xs" onclick="viewPatient(${p.id})">View</button>
+                                ${canEdit?`<button class="btn btn-outline btn-xs" onclick="editPatient(${p.id})">Edit</button>`:''}
+                                ${canDel?`<button class="btn btn-danger btn-xs" onclick="deletePatient(${p.id},'${esc(p.name||'')}')">Del</button>`:''}
+                            </td>
+                        </tr>`;
+                    }).join('')||'<tr><td colspan="8" style="text-align:center;padding:40px;color:#94a3b8">No patients found</td></tr>'}</tbody>
+                </table>
+            </div></div>
+        </div>`);
+    } catch(e) { setHTML(`<div class="page-header"><div class="page-title">Patients</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`); }
+}
+function filterPatients() {
+    const s=document.getElementById('patSearch')?.value.toLowerCase()||'';
+    document.querySelectorAll('#patTable tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(s)?'':'none');
+}
+function filterTable(inputId, tableId) {
+    const s=document.getElementById(inputId)?.value.toLowerCase()||'';
+    document.querySelectorAll('#'+tableId+' tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(s)?'':'none');
+}
+function _patForm(p={}) {
+    return `
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">First Name *</label><input class="form-inp" id="pf_first" value="${esc(p.first_name||'')}"></div>
+        <div class="form-row"><label class="form-lbl">Last Name *</label><input class="form-inp" id="pf_last" value="${esc(p.last_name||'')}"></div>
+    </div>
+    <div class="form-row-3">
+        <div class="form-row"><label class="form-lbl">Age *</label><input class="form-inp" id="pf_age" type="number" min="0" max="120" value="${esc(p.age||'')}"></div>
+        <div class="form-row"><label class="form-lbl">Gender *</label>
+            <select class="form-inp" id="pf_gender">${['Male','Female','Other'].map(g=>`<option value="${g}"${p.gender===g?' selected':''}>${g}</option>`).join('')}</select>
+        </div>
+        <div class="form-row"><label class="form-lbl">Date of Birth</label><input class="form-inp" id="pf_dob" type="date" value="${esc(p.date_of_birth||'')}"></div>
+    </div>
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">Email</label><input class="form-inp" id="pf_email" type="email" value="${esc(p.email||'')}"></div>
+        <div class="form-row"><label class="form-lbl">Phone</label><input class="form-inp" id="pf_phone" value="${esc(p.phone||'')}"></div>
+    </div>
+    <div class="form-row"><label class="form-lbl">Address</label><input class="form-inp" id="pf_addr" value="${esc(p.address||'')}"></div>
+    <div class="form-row"><label class="form-lbl">Baseline SpO₂ (%)</label><input class="form-inp" id="pf_spo2" type="number" step="0.1" min="50" max="100" value="${esc(p.spo2||'')}" placeholder="e.g. 98.5"></div>
+    <div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer"><input type="checkbox" id="pf_dia"${p.diabetes?' checked':''}> Diabetes</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer"><input type="checkbox" id="pf_hiv"${p.hiv?' checked':''}> HIV</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer"><input type="checkbox" id="pf_smk"${p.smoker?' checked':''}> Smoker</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer"><input type="checkbox" id="pf_imm"${p.immunocomp?' checked':''}> Immunocompromised</label>
+    </div>`;
+}
+function openAddPatient() {
+    openModal('Register New Patient', _patForm(), `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="savePatient()">Register</button>`);
+}
+async function viewPatient(id) {
+    try {
+        const p=await apiFetch(`patients.php?id=${id}`);
+        const combs=[p.diabetes&&'Diabetes',p.hiv&&'HIV',p.smoker&&'Smoker',p.immunocomp&&'Immunocompromised'].filter(Boolean);
+        openModal(p.name||'Patient',`
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:3px">UID</div><div class="td-sub">${esc(p.uid||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:3px">AGE / GENDER</div><div>${p.age||'—'} / ${p.gender||'—'}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:3px">EMAIL</div><div>${esc(p.email||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:3px">PHONE</div><div>${esc(p.phone||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:3px">SpO₂</div><div style="font-weight:700">${p.spo2||'—'}%</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:3px">REGISTERED BY</div><div>${esc(p.owner_name||'—')}</div></div>
+        </div>
+        ${combs.length?`<div>${combs.map(f=>`<span class="badge badge-warning" style="margin-right:5px">${f}</span>`).join('')}</div>`:''}
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+            ${canSee(['upload_scan'])?`<button class="btn btn-outline btn-sm" onclick="closeModal();openUploadScan(${id})">📤 Upload Scan</button>`:''}
+            ${canSee(['create_referral'])?`<button class="btn btn-outline btn-sm" onclick="closeModal();openAddReferral(${id})">+ Referral</button>`:''}
+            ${canSee(['prescribe_treatment'])?`<button class="btn btn-outline btn-sm" onclick="closeModal();openPrescribe(${id})">+ Treatment</button>`:''}
+        </div>`);
+    } catch(e) { showToast(e.message,'error'); }
+}
+async function editPatient(id) {
+    try {
+        const p=await apiFetch(`patients.php?id=${id}`);
+        openModal('Edit Patient',_patForm(p),`<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="savePatient(${id})">Save</button>`);
+    } catch(e) { showToast(e.message,'error'); }
+}
+async function savePatient(id=null) {
+    const b={
+        first_name:document.getElementById('pf_first').value.trim(),
+        last_name: document.getElementById('pf_last').value.trim(),
+        age:       document.getElementById('pf_age').value,
+        gender:    document.getElementById('pf_gender').value,
+        date_of_birth:document.getElementById('pf_dob').value||null,
+        email:     document.getElementById('pf_email').value||null,
+        phone:     document.getElementById('pf_phone').value||null,
+        address:   document.getElementById('pf_addr').value||null,
+        spo2:      document.getElementById('pf_spo2').value||null,
+        diabetes:  document.getElementById('pf_dia').checked?1:0,
+        hiv:       document.getElementById('pf_hiv').checked?1:0,
+        smoker:    document.getElementById('pf_smk').checked?1:0,
+        immunocomp:document.getElementById('pf_imm').checked?1:0,
+    };
+    if (!b.first_name||!b.last_name||!b.age||!b.gender){showToast('First name, last name, age and gender are required','error');return;}
+    try {
+        await apiFetch(id?`patients.php?id=${id}`:'patients.php',{method:id?'PUT':'POST',body:b});
+        showToast(id?'Patient updated':'Patient registered','success');
+        closeModal(); patients();
+    } catch(e){showToast(e.message,'error');}
+}
+async function deletePatient(id,name) {
+    if (!confirm(`Delete patient "${name}"? This cannot be undone.`)) return;
+    try { await apiFetch(`patients.php?id=${id}`,{method:'DELETE'}); showToast('Patient deleted','success'); patients(); }
+    catch(e){showToast(e.message,'error');}
+}
+async function scans() {
+    if (!canSee(['view_all_scans','view_own_scans'])) return denied();
+    try {
+        const [scanList,pts]=await Promise.all([
+            apiFetch('scans.php'),
+            canSee(['view_all_patients','view_own_patients'])?apiFetch('patients.php'):Promise.resolve([])
+        ]);
+        window._patientList=pts;
+        setHTML(`
+        <div class="page-header">
+            <div><div class="page-title">Scans</div><div class="page-sub">${scanList.length} scan${scanList.length!==1?'s':''}</div></div>
+            <div class="hbtns">${canSee(['upload_scan'])?`<button class="btn btn-primary" onclick="openUploadScan()">📤 Upload Scan</button>`:''}</div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">X-Ray Scans</span>
+                <input class="form-inp" id="scanSearch" style="width:260px" placeholder="Search by UID, patient, severity…" onkeyup="filterTable('scanSearch','scanTable')">
+            </div>
+            <div class="card-body p0"><div class="tbl-wrap"><table id="scanTable">
+                <thead><tr><th>Scan UID</th><th>Patient</th><th>Date</th><th>Severity</th><th>Score</th><th>Actions</th></tr></thead>
+                <tbody>${scanList.map(s=>`<tr>
+                    <td><span class="td-sub">${esc(s.scan_uid||'—')}</span></td>
+                    <td class="td-name">${esc(s.patient_name||'—')}</td>
+                    <td>${fmtDate(s.scan_date)}</td>
+                    <td>${s.severity?sevBadge(s.severity):'<span class="badge badge-pending">Pending</span>'}</td>
+                    <td>${fmtScore(s.score)}</td>
+                    <td><button class="btn btn-outline btn-xs" onclick="viewScan(${s.id})">View</button></td>
+                </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:40px;color:#94a3b8">No scans found</td></tr>'}</tbody>
+            </table></div></div>
+        </div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Scans</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+async function openUploadScan(preselectedPid=null) {
+    if (!window._patientList?.length) {
+        try{window._patientList=await apiFetch('patients.php');}catch(e){window._patientList=[];}
+    }
+    const pts=window._patientList||[];
+    openModal('Upload X-Ray Scan',`
+    <div class="form-row"><label class="form-lbl">Patient *</label>
+        <select class="form-inp" id="su_patient">
+            <option value="">— Select Patient —</option>
+            ${pts.map(p=>`<option value="${p.id}"${preselectedPid==p.id?' selected':''}>${esc(p.name||p.full_name||'Patient '+p.id)}</option>`).join('')}
+        </select>
+    </div>
+    <div class="form-row"><label class="form-lbl">Scan Date</label>
+        <input class="form-inp" id="su_date" type="date" value="${new Date().toISOString().split('T')[0]}">
+    </div>
+    <div class="form-row"><label class="form-lbl">X-Ray Image (JPEG / PNG) *</label>
+        <div class="upload-zone" onclick="document.getElementById('su_file').click()">
+            <p><strong>Click to select</strong> or drop X-ray image here</p>
+            <p id="su_fname" style="margin-top:6px;color:#2563eb;font-size:.78rem"></p>
+        </div>
+        <input type="file" id="su_file" style="display:none" accept="image/jpeg,image/png,image/jpg"
+               onchange="document.getElementById('su_fname').textContent=this.files[0]?.name||''">
+    </div>
+    <div id="su_result"></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="su_btn" onclick="submitScan()">Analyze →</button>`);
+}
+async function submitScan() {
+    const patId=document.getElementById('su_patient')?.value;
+    const file=document.getElementById('su_file')?.files[0];
+    if (!patId){showToast('Select a patient','error');return;}
+    if (!file){showToast('Select an image file','error');return;}
+    const btn=document.getElementById('su_btn');
+    btn.textContent='Analyzing…'; btn.disabled=true;
+    document.getElementById('su_result').innerHTML='<div style="text-align:center;padding:16px;color:#94a3b8">⏳ Running AI analysis…</div>';
+    try {
+        const fd=new FormData();
+        fd.append('patient_id',patId);
+        fd.append('scan_date',document.getElementById('su_date').value);
+        fd.append('xray',file);
+        const r=await apiFetch('scans.php',{method:'POST',body:fd});
+        const ai=r.ai_result; const pct=ai?parseFloat(ai.score||0).toFixed(1):0;
+        document.getElementById('su_result').innerHTML=`
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin-top:4px">
+            <div style="font-weight:700;color:#15803d;margin-bottom:8px">Analysis Complete</div>
+            <div class="risk-row">
+                <span class="risk-pct">${pct}%</span>
+                <div class="risk-bar-w"><div class="risk-bar" style="width:${pct}%"></div></div>
+                ${sevBadge(ai?.severity||'Mild')}
+            </div>
+            <div style="margin-top:8px;font-size:.8rem"><strong>Diagnosis:</strong> ${esc(ai?.diagnosis||'—')} &nbsp;
+            <strong>Type:</strong> ${esc(ai?.type||'—')} &nbsp;
+            <strong>Pathogen:</strong> ${esc(ai?.pathogen||'None')}</div>
+        </div>`;
+        showToast('Scan uploaded and analyzed!','success');
+        btn.textContent='Done ✓'; btn.disabled=true;
+        setTimeout(()=>{closeModal(); if(currentPage==='scans')scans();},1800);
+    } catch(e) {
+        document.getElementById('su_result').innerHTML=`
+        <div style="background:#fff5f5;border:1px solid #fecaca;border-radius:10px;padding:14px;margin-top:4px">
+            <div style="font-weight:700;color:#991b1b;margin-bottom:6px">Image Rejected</div>
+            <div style="font-size:.8rem;color:#7f1d1d;line-height:1.5">${esc(e.message)}</div>
+        </div>`;
+        btn.textContent='Retry'; btn.disabled=false; showToast(e.message,'error');
+    }
+}
+async function viewScan(id) {
+    try {
+        const s=await apiFetch(`scans.php?id=${id}`);
+        const pct=s.score!=null?parseFloat(s.score).toFixed(1):null;
+        openModal(`Scan — ${esc(s.patient_name||'Patient')}`,`
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">SCAN UID</div><div class="td-sub">${esc(s.scan_uid||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">DATE</div><div>${fmtDate(s.scan_date)}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">PATIENT</div><div class="td-name">${esc(s.patient_name||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">FILE</div><div class="td-sub" style="word-break:break-all">${esc(s.file_path||'—')}</div></div>
+        </div>
+        ${s.spo2!=null||s.respiratory_rate!=null?`<div class="vitals-row">
+            ${s.spo2!=null?`<div class="vital-chip"><div class="vc-val${s.spo2<94?' warn':''}">${s.spo2}%</div><div class="vc-lbl">SpO₂</div></div>`:''}
+            ${s.respiratory_rate!=null?`<div class="vital-chip"><div class="vc-val">${s.respiratory_rate}</div><div class="vc-lbl">RR/min</div></div>`:''}
+            ${s.heart_rate!=null?`<div class="vital-chip"><div class="vc-val">${s.heart_rate}</div><div class="vc-lbl">HR bpm</div></div>`:''}
+            ${s.temperature!=null?`<div class="vital-chip"><div class="vc-val">${s.temperature}°</div><div class="vc-lbl">Temp °C</div></div>`:''}
+        </div>`:''}
+        ${pct!=null?`<div class="risk-row" style="margin-top:12px">
+            <span class="risk-pct">${pct}%</span>
+            <div class="risk-bar-w"><div class="risk-bar" style="width:${pct}%"></div></div>
+            ${sevBadge(s.severity)}
+        </div>`:'<p style="margin-top:10px;color:#94a3b8;font-size:.82rem">No AI result linked.</p>'}
+        <div style="margin-top:14px;display:flex;gap:8px">
+            ${canSee(['view_all_results','view_own_results'])?`<button class="btn btn-outline btn-sm" onclick="closeModal();navigate('results')">View Results</button>`:''}
+        </div>`);
+    } catch(e){showToast(e.message,'error');}
+}
+async function results() {
+    if (!canSee(['view_all_results','view_own_results'])) return denied();
+    try {
+        const res=await apiFetch('results.php');
+        setHTML(`
+        <div class="page-header">
+            <div><div class="page-title">AI Results</div><div class="page-sub">${res.length} result${res.length!==1?'s':''}</div></div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Pneumonia Analysis Results</span>
+                <input class="form-inp" id="resultSearch" style="width:260px" placeholder="Search by patient, diagnosis, severity…" onkeyup="filterTable('resultSearch','resultTable')">
+            </div>
+            <div class="card-body p0"><div class="tbl-wrap"><table id="resultTable">
+                <thead><tr><th>Patient</th><th>Diagnosis</th><th>Type</th><th>Severity</th><th>Score</th><th>Reviewed</th><th>Date</th><th>Actions</th></tr></thead>
+                <tbody>${res.map(r=>`<tr>
+                    <td><div class="td-name">${esc(r.patient_name||'—')}</div><div class="td-sub">${esc(r.patient_uid||'')}</div></td>
+                    <td>${esc(r.diagnosis||'—')}</td>
+                    <td>${esc(r.type||r.pneumonia_type||'—')}</td>
+                    <td>${sevBadge(r.severity||r.severity_level)}</td>
+                    <td><strong>${fmtPct(r.conf)}</strong></td>
+                    <td>${r.reviewed||r.reviewed_by?'<span class="badge badge-success">Reviewed</span>':'<span class="badge badge-pending">Pending</span>'}</td>
+                    <td style="font-size:.72rem">${fmtDate(r.created_at)}</td>
+                    <td class="td-actions">
+                        <button class="btn btn-outline btn-xs" onclick="viewResult(${r.id})">View</button>
+                        ${canSee(['review_ai_results'])&&!(r.reviewed||r.reviewed_by)?`<button class="btn btn-primary btn-xs" onclick="openReview(${r.id})">Review</button>`:''}
+                    </td>
+                </tr>`).join('')||'<tr><td colspan="8" style="text-align:center;padding:40px;color:#94a3b8">No results found</td></tr>'}</tbody>
+            </table></div></div>
+        </div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">AI Results</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+async function viewResult(id) {
+    try {
+        const r=await apiFetch(`results.php?id=${id}`);
+        const pct=r.score!=null?parseFloat(r.score).toFixed(1):0;
+        const findings=Array.isArray(r.findings)?r.findings:[];
+        const steps=Array.isArray(r.next_steps)?r.next_steps:[];
+        openModal(`AI Result — ${esc(r.patient_name||'Patient')}`,`
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">PATIENT</div><div class="td-name">${esc(r.patient_name||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">UID</div><div class="td-sub">${esc(r.patient_uid||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">DIAGNOSIS</div><div style="font-weight:600">${esc(r.diagnosis||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">TYPE</div><div>${esc(r.type||'—')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">PATHOGEN</div><div>${esc(r.pathogen||'None')}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700">MODEL</div><div class="td-sub">${esc(r.model_version||'PneumoScan-v1')}</div></div>
+        </div>
+        <div class="risk-row">
+            <span class="risk-pct">${pct}%</span>
+            <div class="risk-bar-w"><div class="risk-bar" style="width:${pct}%"></div></div>
+            ${sevBadge(r.severity||r.severity_level)}
+        </div>
+        ${findings.length?`<div style="margin-top:12px"><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:6px">X-RAY ANALYSIS</div>${findings.map(f=>`<div class="finding-item"><div class="fdot"></div>${esc(f)}</div>`).join('')}</div>`:''}
+        ${steps.length?`<div style="margin-top:10px"><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:6px">NEXT STEPS</div>${steps.map(s=>`<div class="finding-item"><div class="fdot" style="background:var(--teal)"></div>${esc(s)}</div>`).join('')}</div>`:''}
+        ${r.scan_file_path?`<div style="margin-top:14px">
+            <div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:6px">X-RAY IMAGING</div>
+            <div class="xray-compare">
+                <div class="xray-panel">
+                    <img src="${esc(r.scan_file_path)}" alt="Original X-ray" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'xray-empty',textContent:'Image unavailable'}))">
+                    <div class="xray-cap">Original X-ray</div>
+                </div>
+                <div class="xray-panel">
+                    ${r.heatmap_path?`<img src="${esc(r.heatmap_path)}" alt="Grad-CAM Analysis" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'xray-empty',textContent:'Heatmap unavailable'}))">`:`<div class="xray-empty">Heatmap not available for this result</div>`}
+                    <div class="xray-cap">Grad-CAM Analysis</div>
+                </div>
+            </div>
+            ${r.heatmap_path?`<div class="attn-legend">
+                <span><span class="attn-dot" style="background:#dc2626"></span>High Attention</span>
+                <span><span class="attn-dot" style="background:#d97706"></span>Medium Attention</span>
+                <span><span class="attn-dot" style="background:#2563eb"></span>Low</span>
+            </div>
+            <div class="xray-disclaimer">Grad-CAM highlights regions that influenced the AI prediction and should not be considered a definitive medical localization.</div>`:''}
+        </div>`:''}
+        ${r.reviewed_by?`<div style="margin-top:12px;padding:10px 12px;background:#f0fdf4;border-radius:8px;font-size:.78rem">
+            <strong>Reviewed by:</strong> ${esc(r.reviewed_by_name||'—')} on ${fmtDate(r.reviewed_at)}<br>
+            ${r.doctor_notes?`<em>${esc(r.doctor_notes)}</em><br>`:''}
+            <span class="badge ${r.doctor_agrees?'badge-success':'badge-alert'}" style="margin-top:4px">${r.doctor_agrees?'AI Agrees':'AI Disagrees'}</span>
+        </div>`:''}
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+            ${canSee(['review_ai_results'])&&!r.reviewed_by?`<button class="btn btn-primary btn-sm" onclick="closeModal();openReview(${r.id})">Review AI</button>`:''}
+            ${canSee(['create_referral'])?`<button class="btn btn-outline btn-sm" onclick="closeModal();openAddReferral(${r.patient_id})">+ Referral</button>`:''}
+            ${canSee(['prescribe_treatment'])?`<button class="btn btn-outline btn-sm" onclick="closeModal();openPrescribe(${r.patient_id})">+ Treatment</button>`:''}
+            ${canSee(['generate_report'])?`<button class="btn btn-outline btn-sm" onclick="generateReport(${r.scan_id},${r.patient_id},${r.id})">📄 Report</button>`:''}
+        </div>`, {wide:true});
+    } catch(e){showToast(e.message,'error');}
+}
+function openReview(id) {
+    openModal('Review AI Result',`
+    <p style="font-size:.82rem;color:#64748b;margin-bottom:14px">Provide your clinical assessment of this AI diagnosis.</p>
+    <div class="form-row"><label class="form-lbl">Do you agree with the AI diagnosis?</label>
+        <select class="form-inp" id="rv_agrees">
+            <option value="1">Yes — I agree</option>
+            <option value="0">No — I disagree</option>
+        </select>
+    </div>
+    <div class="form-row"><label class="form-lbl">Clinical Notes</label>
+        <textarea class="form-inp" id="rv_notes" rows="4" placeholder="Enter your clinical observations…" style="resize:vertical"></textarea>
+    </div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="submitReview(${id})">Submit Review</button>`);
+}
+async function submitReview(id) {
+    const b={doctor_agrees:parseInt(document.getElementById('rv_agrees').value),doctor_notes:document.getElementById('rv_notes').value};
+    try { await apiFetch(`results.php?id=${id}`,{method:'PATCH',body:b}); showToast('Review submitted','success'); closeModal(); results(); }
+    catch(e){showToast(e.message,'error');}
+}
+async function reports() {
+    if (!canSee(['view_all_reports','view_own_reports','generate_report'])) return denied();
+    try {
+        const reps=await apiFetch('reports.php').catch(()=>[]);
+        setHTML(`
+        <div class="page-header">
+            <div><div class="page-title">Reports</div><div class="page-sub">${reps.length} report${reps.length!==1?'s':''}</div></div>
+        </div>
+        <div class="alert-banner ab-info" style="margin-bottom:0"><div class="ab-dot"></div>
+            <span>Generate reports from <strong>AI Results</strong> by clicking the "📄 Report" button on any result.</span>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Generated Reports</span>
+                <input class="form-inp" id="rptSearch" style="width:260px" placeholder="Search by patient, diagnosis, severity…" onkeyup="filterTable('rptSearch','rptTable')">
+            </div>
+            <div class="card-body p0"><div class="tbl-wrap"><table id="rptTable">
+                <thead><tr><th>Report UID</th><th>Patient</th><th>Severity</th><th>Diagnosis</th><th>Generated By</th><th>Date</th><th>Actions</th></tr></thead>
+                <tbody>${reps.map(r=>`<tr>
+                    <td><span class="td-sub">${esc(r.report_uid||'—')}</span></td>
+                    <td class="td-name">${esc(r.patient_name||'—')}</td>
+                    <td>${r.severity?sevBadge(r.severity):'—'}</td>
+                    <td>${esc(r.diagnosis||'—')}</td>
+                    <td>${esc(r.generated_by_name||'—')}</td>
+                    <td style="font-size:.72rem">${fmtDate(r.created_at)}</td>
+                    <td style="white-space:nowrap">
+                        <button class="btn btn-outline btn-xs" onclick="viewReport(${r.id})">View</button>
+                        <button class="btn btn-outline btn-xs" style="margin-left:4px" onclick="viewReport(${r.id}).then(()=>setTimeout(printReport,500))">🖨️</button>
+                    </td>
+                </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8">No reports generated yet</td></tr>'}</tbody>
+            </table></div></div>
+        </div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Reports</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+async function generateReport(scanId,patientId,aiResultId) {
+    try {
+        const r=await apiFetch('reports.php',{method:'POST',body:{scan_id:scanId,patient_id:patientId,ai_result_id:aiResultId}});
+        showToast('Report generated: '+r.report_uid,'success');
+        closeModal();
+        setTimeout(()=>viewReport(r.id),300);
+    } catch(e){showToast(e.message,'error');}
+}
+function _buildReportHTML(r) {
+    const sevClass={'Mild':'rpt-sev-mild','Moderate':'rpt-sev-moderate','Severe':'rpt-sev-severe'}[r.severity]||'rpt-sev-mild';
+    const confPct=parseFloat((r.confidence||0)*100).toFixed(1);
+    const confColor={'Mild':'#22c55e','Moderate':'#f59e0b','Severe':'#ef4444'}[r.severity]||'#22c55e';
+    const risks=[r.has_diabetes&&'Diabetes',r.has_hiv&&'HIV',r.is_smoker&&'Smoker',r.is_immunocompromised&&'Immunocompromised'].filter(Boolean);
+    const findings=Array.isArray(r.findings)?r.findings:[];
+    const nextSteps=Array.isArray(r.next_steps)?r.next_steps:[];
+    const dob=r.date_of_birth?new Date(r.date_of_birth).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—';
+    const scanDate=r.scan_date?new Date(r.scan_date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—';
+    const now=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="rpt-doc" id="reportContent">
+    <div class="rpt-header">
+        <div><div class="rpt-logo">Pneumo<span>Scan</span> Pro</div><div style="font-size:.72rem;opacity:.75;margin-top:2px">Chest X-Ray Pneumonia Detection System</div></div>
+        <div class="rpt-meta"><div style="font-weight:700;font-size:.78rem">DIAGNOSTIC REPORT</div><div>${esc(r.report_uid||'—')}</div><div>${now}</div></div>
+    </div>
+    <div class="rpt-severity-bar">
+        <div class="rpt-sev-pill ${sevClass}">${esc(r.severity||'—')}</div>
+        <div style="flex:1">
+            <div style="font-size:.7rem;color:#64748b;margin-bottom:3px">AI Confidence: <strong>${confPct}%</strong> &nbsp;·&nbsp; ${esc(r.diagnosis||'—')}</div>
+            <div class="rpt-conf-bar"><div class="rpt-conf-fill" style="width:${confPct}%;background:${confColor}"></div></div>
+        </div>
+        <div style="font-size:.68rem;color:#64748b;text-align:right">Model: ${esc(r.model_version||'PneumoScan-v2.5')}<br>${r.analysis_time_ms?`Inference: ${r.analysis_time_ms}ms`:''}</div>
+    </div>
+    <div class="rpt-section">
+        <div class="rpt-section-title">Patient Information</div>
+        <div class="rpt-grid">
+            <div class="rpt-field"><label>Full Name</label><span style="font-weight:700">${esc(r.patient_name||'—')}</span></div>
+            <div class="rpt-field"><label>Patient UID</label><span>${esc(r.patient_uid||'—')}</span></div>
+            <!-- FUTURE: National ID field (r.national_id) -->
+            <div class="rpt-field"><label>Date of Birth</label><span>${dob}</span></div>
+            <div class="rpt-field"><label>Age</label><span>${r.age||'—'} yrs</span></div>
+            <div class="rpt-field"><label>Gender</label><span>${esc(r.gender||'—')}</span></div>
+            <div class="rpt-field"><label>Phone</label><span>${esc(r.patient_phone||'—')}</span></div>
+            <div class="rpt-field"><label>Email</label><span>${esc(r.patient_email||'—')}</span></div>
+            <div class="rpt-field"><label>Address</label><span>${esc(r.address||'—')}</span></div>
+        </div>
+        ${risks.length?`<div style="margin-top:8px"><span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase">Risk Factors &nbsp;</span>${risks.map(rf=>`<span class="rpt-risk-pill">${rf}</span>`).join('')}</div>`:''}
+        ${r.baseline_spo2?`<div style="margin-top:6px"><span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase">Baseline SpO₂ &nbsp;</span><span style="font-size:.8rem">${r.baseline_spo2}%</span></div>`:''}
+    </div>
+    <div class="rpt-section" style="margin-top:10px">
+        <div class="rpt-section-title">Scan Details &amp; Vitals at Scan Time</div>
+        <div class="rpt-grid">
+            <div class="rpt-field"><label>Scan UID</label><span>${esc(r.scan_uid||'—')}</span></div>
+            <div class="rpt-field"><label>Scan Date</label><span>${scanDate}</span></div>
+            <div class="rpt-field"><label>View Position</label><span>${esc(r.view_position||'PA')} — ${esc(r.body_part||'Chest')}</span></div>
+            <!-- FUTURE: SpO₂ vital (r.spo2) -->
+            <!-- FUTURE: Respiratory Rate vital (r.respiratory_rate) -->
+            <!-- FUTURE: Temperature vital (r.temperature) -->
+            <!-- FUTURE: Heart Rate vital (r.heart_rate) -->
+            <!-- FUTURE: Blood Pressure vital (r.blood_pressure) -->
+            <div class="rpt-field"><label>File Type</label><span>${esc((r.file_type||'').toUpperCase()||'—')}</span></div>
+        </div>
+    </div>
+    <div class="rpt-section" style="margin-top:10px">
+        <div class="rpt-section-title">AI Analysis — Radiographic Findings</div>
+        <div class="rpt-grid-2" style="margin-bottom:8px">
+            <div class="rpt-field"><label>Pneumonia Type</label><span>${esc(r.pneumonia_type||'None')}</span></div>
+            <div class="rpt-field"><label>Pathogen Suspected</label><span>${esc(r.pathogen_suspected||'—')}</span></div>
+        </div>
+        <div class="rpt-findings">${findings.length?findings.map(f=>`<div class="rpt-finding-item">${esc(f)}</div>`).join(''):'<div class="rpt-finding-item">No specific findings recorded.</div>'}</div>
+    </div>
+    ${nextSteps.length?`<div class="rpt-section" style="margin-top:10px">
+        <div class="rpt-section-title">Recommended Next Steps</div>
+        <div class="rpt-findings">${nextSteps.map(s=>`<div class="rpt-finding-item">${esc(s)}</div>`).join('')}</div>
+    </div>`:''}
+    ${r.reviewed_by_name?`<div class="rpt-section" style="margin-top:10px">
+        <div class="rpt-section-title">Physician Review</div>
+        <div class="rpt-grid-2">
+            <div class="rpt-field"><label>Reviewed By</label><span>${esc(r.reviewed_by_name)}${r.reviewer_dept?` — ${esc(r.reviewer_dept)}`:''}</span></div>
+            <div class="rpt-field"><label>Reviewed At</label><span>${r.reviewed_at?new Date(r.reviewed_at).toLocaleString('en-GB'):'—'}</span></div>
+            <div class="rpt-field"><label>AI Assessment</label><span>${r.doctor_agrees?'✔ Doctor Agrees with AI':'✘ Doctor Disagrees with AI'}</span></div>
+        </div>
+    </div>`:''}
+    <div class="rpt-sig">
+        <div>Generated by: <strong>${esc(r.generated_by_name||'—')}</strong>${r.generated_by_dept?` &nbsp;·&nbsp; ${esc(r.generated_by_dept)}`:''}</div>
+        <div style="text-align:center">This report is generated by an AI-assisted system.<br>Clinical judgment of a qualified physician is required.</div>
+        <div style="text-align:right">PneumoScan Pro &nbsp;·&nbsp; Confidential</div>
+    </div>
+    <div class="rpt-actions">
+        <button class="btn btn-outline btn-sm" onclick="printReport()">🖨️ Print</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadReportPDF('${esc(r.report_uid||'report')}')">⬇️ Download PDF</button>
+    </div>
+</div>`;
+}
+async function viewReport(id) {
+    try {
+        const r=await apiFetch(`reports.php?id=${id}`);
+        openModal(`Diagnostic Report — ${esc(r.patient_name||'Patient')}`,_buildReportHTML(r),{wide:true});
+    } catch(e){showToast(e.message,'error');}
+}
+function printReport() {
+    const content=document.getElementById('reportContent');
+    if(!content){showToast('Report not found','error');return;}
+    const printArea=document.getElementById('printArea')||document.createElement('div');
+    printArea.id='printArea'; printArea.innerHTML=content.outerHTML;
+    const btns=printArea.querySelector('.rpt-actions'); if(btns) btns.remove();
+    document.body.appendChild(printArea); window.print();
+    setTimeout(()=>printArea.remove(),1000);
+}
+async function downloadReportPDF(filename) {
+    const content=document.getElementById('reportContent');
+    if(!content){showToast('Report not found','error');return;}
+    if(typeof html2canvas==='undefined'||typeof window.jspdf==='undefined'){showToast('PDF library not loaded','error');return;}
+    showToast('Generating PDF…','info');
+    try {
+        const canvas=await html2canvas(content,{scale:2,useCORS:true,backgroundColor:'#ffffff'});
+        const imgData=canvas.toDataURL('image/png');
+        const {jsPDF}=window.jspdf;
+        const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+        const pageW=pdf.internal.pageSize.getWidth(), pageH=pdf.internal.pageSize.getHeight();
+        const imgW=pageW-20, imgH=imgW/(canvas.width/canvas.height);
+        if(imgH>pageH-20){
+            const pageImgH=(pageH-20)*canvas.width/imgW; let srcY=0;
+            while(srcY<canvas.height){
+                const pc=document.createElement('canvas'); pc.width=canvas.width; pc.height=Math.min(pageImgH,canvas.height-srcY);
+                pc.getContext('2d').drawImage(canvas,0,-srcY);
+                pdf.addImage(pc.toDataURL('image/png'),'PNG',10,10,imgW,pc.height*imgW/canvas.width);
+                srcY+=pageImgH; if(srcY<canvas.height) pdf.addPage();
+            }
+        } else { pdf.addImage(imgData,'PNG',10,10,imgW,imgH); }
+        pdf.save(`${filename||'report'}.pdf`); showToast('PDF downloaded','success');
+    } catch(e){showToast('PDF generation failed: '+e.message,'error');}
+}
+async function referrals() {
+    if (!canSee(['view_all_referrals','view_own_referrals'])) return denied();
+    try {
+        const [refs,pts]=await Promise.all([apiFetch('referrals.php'),canSee(['view_all_patients','view_own_patients'])?apiFetch('patients.php'):Promise.resolve([])]);
+        window._patientList=pts;
+        setHTML(`
+        <div class="page-header">
+            <div><div class="page-title">Referrals</div><div class="page-sub">${refs.length} referral${refs.length!==1?'s':''}</div></div>
+            <div class="hbtns">${canSee(['create_referral'])?`<button class="btn btn-primary" onclick="openAddReferral()">＋ New Referral</button>`:''}</div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Patient Referrals</span>
+                <input class="form-inp" id="refSearch" style="width:260px" placeholder="Search by patient, destination, status…" onkeyup="filterTable('refSearch','refTable')">
+            </div>
+            <div class="card-body p0"><div class="tbl-wrap"><table id="refTable">
+                <thead><tr><th>Patient</th><th>Referred To</th><th>Urgency</th><th>Status</th><th>Date</th><th>By</th><th>Actions</th></tr></thead>
+                <tbody>${refs.map(r=>{
+                    const uc={Emergency:'badge-severe',Urgent:'badge-moderate',Routine:'badge-mild'}[r.urgency]||'badge-pending';
+                    const sc={Pending:'badge-pending',Accepted:'badge-info',Completed:'badge-success',Cancelled:'badge-severe'}[r.status]||'badge-pending';
+                    return `<tr><td class="td-name">${esc(r.patient_name||'—')}</td><td>${esc(r.referred_to||'—')}</td>
+                        <td><span class="badge ${uc}">${esc(r.urgency||'—')}</span></td>
+                        <td><span class="badge ${sc}">${esc(r.status||'—')}</span></td>
+                        <td style="font-size:.72rem">${fmtDate(r.referral_date)}</td>
+                        <td class="td-sub">${esc(r.referred_by_name||'—')}</td>
+                        <td class="td-actions">${canSee(['update_referral'])&&r.status==='Pending'?`<button class="btn btn-outline btn-xs" onclick="updateReferral(${r.id},'Accepted')">Accept</button><button class="btn btn-outline btn-xs" onclick="updateReferral(${r.id},'Completed')">Complete</button>`:canSee(['update_referral'])&&r.status==='Accepted'?`<button class="btn btn-outline btn-xs" onclick="updateReferral(${r.id},'Completed')">Complete</button>`:`<span style="font-size:.72rem;color:#94a3b8">${esc(r.status)}</span>`}</td>
+                    </tr>`;
+                }).join('')||'<tr><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8">No referrals found</td></tr>'}</tbody>
+            </table></div></div>
+        </div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Referrals</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+async function openAddReferral(pid=null) {
+    if (!window._patientList?.length){try{window._patientList=await apiFetch('patients.php');}catch(e){window._patientList=[];}}
+    const pts=window._patientList||[];
+    openModal('New Referral',`
+    <div class="form-row"><label class="form-lbl">Patient *</label>
+        <select class="form-inp" id="rf_patient"><option value="">— Select Patient —</option>${pts.map(p=>`<option value="${p.id}"${pid==p.id?' selected':''}>${esc(p.name||p.full_name||'Patient')}</option>`).join('')}</select>
+    </div>
+    <div class="form-row"><label class="form-lbl">Refer To *</label><input class="form-inp" id="rf_to" placeholder="e.g. Dr. Smith, ICU Ward"></div>
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">Urgency</label><select class="form-inp" id="rf_urgency"><option>Routine</option><option>Urgent</option><option>Emergency</option></select></div>
+        <div class="form-row"><label class="form-lbl">Date</label><input class="form-inp" id="rf_date" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+    </div>
+    <div class="form-row"><label class="form-lbl">Reason</label><textarea class="form-inp" id="rf_reason" rows="3"></textarea></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveReferral()">Create Referral</button>`);
+}
+async function saveReferral() {
+    const b={patient_id:document.getElementById('rf_patient')?.value,referred_to:document.getElementById('rf_to')?.value.trim(),urgency:document.getElementById('rf_urgency')?.value,referral_date:document.getElementById('rf_date')?.value,reason:document.getElementById('rf_reason')?.value};
+    if (!b.patient_id||!b.referred_to){showToast('Patient and destination are required','error');return;}
+    try{await apiFetch('referrals.php',{method:'POST',body:b});showToast('Referral created','success');closeModal();referrals();}catch(e){showToast(e.message,'error');}
+}
+async function updateReferral(id,status){
+    try{await apiFetch(`referrals.php?id=${id}`,{method:'PATCH',body:{status}});showToast(`Referral ${status.toLowerCase()}`,'success');referrals();}catch(e){showToast(e.message,'error');}
+}
+async function treatments() {
+    if (!canSee(['view_all_treatments','view_own_treatments'])) return denied();
+    try {
+        const [txList,pts]=await Promise.all([apiFetch('treatments.php'),canSee(['view_all_patients','view_own_patients'])?apiFetch('patients.php'):Promise.resolve([])]);
+        window._patientList=pts;
+        setHTML(`
+        <div class="page-header">
+            <div><div class="page-title">Treatments</div><div class="page-sub">${txList.length} treatment${txList.length!==1?'s':''}</div></div>
+            <div class="hbtns">${canSee(['prescribe_treatment'])?`<button class="btn btn-primary" onclick="openPrescribe()">＋ Prescribe Treatment</button>`:''}</div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Treatment Plans</span>
+                <input class="form-inp" id="txSearch" style="width:260px" placeholder="Search by patient, drug, outcome…" onkeyup="filterTable('txSearch','txTable')">
+            </div>
+            <div class="card-body p0"><div class="tbl-wrap"><table id="txTable">
+                <thead><tr><th>Patient</th><th>Drug</th><th>Dosage</th><th>Days</th><th>Admission</th><th>O₂</th><th>Outcome</th><th>Actions</th></tr></thead>
+                <tbody>${txList.map(t=>{
+                    const oc={Recovered:'badge-success',Ongoing:'badge-info',Deteriorated:'badge-moderate',Deceased:'badge-severe',Unknown:'badge-pending'}[t.outcome]||'badge-pending';
+                    return `<tr><td class="td-name">${esc(t.patient_name||'—')}</td><td style="font-weight:600">${esc(t.drug||'—')}</td><td style="font-size:.75rem">${esc(t.dosage||'—')}</td><td>${t.days||'—'}d</td><td><span class="badge badge-info">${esc(t.admission||'—')}</span></td><td>${t.o2?'<span class="badge badge-active">Yes</span>':'No'}</td><td><span class="badge ${oc}">${esc(t.outcome||'—')}</span></td><td class="td-actions">${canSee(['update_treatment'])&&t.outcome==='Ongoing'?`<button class="btn btn-outline btn-xs" onclick="openUpdateOutcome(${t.id})">Update</button>`:''}</td></tr>`;
+                }).join('')||'<tr><td colspan="8" style="text-align:center;padding:40px;color:#94a3b8">No treatments found</td></tr>'}</tbody>
+            </table></div></div>
+        </div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Treatments</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+async function openPrescribe(pid=null) {
+    if (!window._patientList?.length){try{window._patientList=await apiFetch('patients.php');}catch(e){window._patientList=[];}}
+    const pts=window._patientList||[];
+    openModal('Prescribe Treatment',`
+    <div class="form-row"><label class="form-lbl">Patient *</label><select class="form-inp" id="tx_patient"><option value="">— Select Patient —</option>${pts.map(p=>`<option value="${p.id}"${pid==p.id?' selected':''}>${esc(p.name||p.full_name||'Patient')}</option>`).join('')}</select></div>
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">Drug *</label><input class="form-inp" id="tx_drug" placeholder="e.g. Amoxicillin"></div>
+        <div class="form-row"><label class="form-lbl">Dosage</label><input class="form-inp" id="tx_dose" placeholder="e.g. 500mg x3/day"></div>
+    </div>
+    <div class="form-row-3">
+        <div class="form-row"><label class="form-lbl">Duration (days)</label><input class="form-inp" id="tx_days" type="number" value="7"></div>
+        <div class="form-row"><label class="form-lbl">Admission</label><select class="form-inp" id="tx_adm"><option>Outpatient</option><option>Ward</option><option>ICU</option><option>None</option></select></div>
+        <div class="form-row"><label class="form-lbl">Start Date</label><input class="form-inp" id="tx_start" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+    </div>
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">O₂ Therapy</label><select class="form-inp" id="tx_o2"><option value="0">No</option><option value="1">Yes</option></select></div>
+        <div class="form-row"><label class="form-lbl">Target SpO₂ (%)</label><input class="form-inp" id="tx_spo2" type="number" step="0.1" placeholder="e.g. 95"></div>
+    </div>
+    <div class="form-row"><label class="form-lbl">Notes</label><textarea class="form-inp" id="tx_notes" rows="2"></textarea></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveTreatment()">Prescribe</button>`);
+}
+async function saveTreatment() {
+    const b={patient_id:document.getElementById('tx_patient')?.value,drug:document.getElementById('tx_drug')?.value.trim(),dosage:document.getElementById('tx_dose')?.value||null,days:document.getElementById('tx_days')?.value||7,admission:document.getElementById('tx_adm')?.value||'Outpatient',start_date:document.getElementById('tx_start')?.value||null,o2:parseInt(document.getElementById('tx_o2')?.value||0),target_spo2:document.getElementById('tx_spo2')?.value||null,notes:document.getElementById('tx_notes')?.value||null};
+    if (!b.patient_id||!b.drug){showToast('Patient and drug are required','error');return;}
+    try{await apiFetch('treatments.php',{method:'POST',body:b});showToast('Treatment prescribed','success');closeModal();treatments();}catch(e){showToast(e.message,'error');}
+}
+function openUpdateOutcome(id) {
+    openModal('Update Outcome',`
+    <div class="form-row"><label class="form-lbl">Outcome</label><select class="form-inp" id="to_outcome"><option>Ongoing</option><option>Recovered</option><option>Deteriorated</option><option>Deceased</option><option>Unknown</option></select></div>
+    <div class="form-row"><label class="form-lbl">End Date</label><input class="form-inp" id="to_end" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+    <div class="form-row"><label class="form-lbl">Notes</label><textarea class="form-inp" id="to_notes" rows="3"></textarea></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="submitOutcome(${id})">Save</button>`);
+}
+async function submitOutcome(id){
+    const b={outcome:document.getElementById('to_outcome').value,end_date:document.getElementById('to_end').value||null,notes:document.getElementById('to_notes').value||null};
+    try{await apiFetch(`treatments.php?id=${id}`,{method:'PATCH',body:b});showToast('Outcome updated','success');closeModal();treatments();}catch(e){showToast(e.message,'error');}
+}
+async function users() {
+    if (!canSee(['manage_users'])) return denied();
+    try {
+        const uList=await apiFetch('users.php');
+        setHTML(`
+        <div class="page-header"><div><div class="page-title">User Management</div><div class="page-sub">${uList.length} users</div></div><div class="hbtns"><button class="btn btn-primary" onclick="openAddUser()">＋ Add User</button></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">System Users</span></div>
+            <div class="card-body p0"><div class="tbl-wrap"><table>
+                <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Department</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>${uList.map(u=>`<tr>
+                    <td><span class="td-sub">${esc(u.username||'—')}</span></td>
+                    <td class="td-name">${esc(u.name||'—')}</td>
+                    <td><span class="badge badge-${u.role||'admin'}">${esc((u.role||'').toUpperCase())}</span></td>
+                    <td style="font-size:.75rem">${esc(u.dept||'—')}</td>
+                    <td style="font-size:.72rem">${fmtDate(u.last_login)}</td>
+                    <td>${u.is_active?'<span class="badge badge-success">Active</span>':'<span class="badge badge-severe">Inactive</span>'}</td>
+                    <td class="td-actions"><button class="btn btn-outline btn-xs" onclick="openEditUser(${u.id})">Edit</button>${u.id!==currentUser.id&&u.is_active?`<button class="btn btn-danger btn-xs" onclick="deactivateUser(${u.id},'${esc(u.name||'')}')">Deactivate</button>`:''}</td>
+                </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8">No users</td></tr>'}</tbody>
+            </table></div></div>
+        </div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Users</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+function _userForm(u={}) {
+    return `
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">Username${!u.id?' *':''}</label><input class="form-inp" id="uf_user" value="${esc(u.username||'')}"${u.id?' readonly':''}></div>
+        <div class="form-row"><label class="form-lbl">Full Name *</label><input class="form-inp" id="uf_name" value="${esc(u.name||'')}"></div>
+    </div>
+    <div class="form-row"><label class="form-lbl">Email *</label><input class="form-inp" id="uf_email" type="email" value="${esc(u.email||'')}"></div>
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">Role *</label><select class="form-inp" id="uf_role">${['admin','radiologist','doctor','nurse'].map(r=>`<option value="${r}"${(u.role||'')==r?' selected':''}>${r.charAt(0).toUpperCase()+r.slice(1)}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-lbl">Department</label><input class="form-inp" id="uf_dept" value="${esc(u.dept||'')}"></div>
+    </div>
+    <div class="form-row-2">
+        <div class="form-row"><label class="form-lbl">Phone</label><input class="form-inp" id="uf_phone" value="${esc(u.phone||'')}"></div>
+        <div class="form-row"><label class="form-lbl">Password${u.id?' (blank = keep)':' *'}</label><input class="form-inp" id="uf_pass" type="password" placeholder="${u.id?'New password…':'Set password'}"></div>
+    </div>`;
+}
+function openAddUser(){openModal('Add New User',_userForm(),`<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveUser()">Create User</button>`);}
+async function openEditUser(id){
+    try{const uList=await apiFetch('users.php');const u=uList.find(x=>x.id===id);if(!u){showToast('User not found','error');return;}openModal('Edit User',_userForm(u),`<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveUser(${id})">Save</button>`);}catch(e){showToast(e.message,'error');}
+}
+async function saveUser(id=null){
+    const b={username:document.getElementById('uf_user')?.value.trim(),full_name:document.getElementById('uf_name')?.value.trim(),email:document.getElementById('uf_email')?.value.trim(),role:document.getElementById('uf_role')?.value,dept:document.getElementById('uf_dept')?.value||null,phone:document.getElementById('uf_phone')?.value||null,password:document.getElementById('uf_pass')?.value||null};
+    if(!id&&(!b.username||!b.full_name||!b.email||!b.password)){showToast('Username, name, email and password required','error');return;}
+    try{await apiFetch(id?`users.php?id=${id}`:'users.php',{method:id?'PUT':'POST',body:b});showToast(id?'User updated':'User created','success');closeModal();users();}catch(e){showToast(e.message,'error');}
+}
+async function deactivateUser(id,name){
+    if(!confirm(`Deactivate "${name}"?`))return;
+    try{await apiFetch(`users.php?id=${id}`,{method:'DELETE'});showToast('User deactivated','success');users();}catch(e){showToast(e.message,'error');}
+}
+async function analytics() {
+    if (!canSee(['view_analytics'])) return denied();
+    try {
+        const data=await apiFetch('analytics.php');
+        const t=data.totals||{};
+        setHTML(`
+        <div class="page-header"><div><div class="page-title">Analytics</div><div class="page-sub">System-wide statistics</div></div></div>
+        <div class="stats-row">
+            <div class="stat-card"><div class="stat-icon si-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div><div class="stat-val">${t.total_patients||0}</div><div class="stat-lbl">Patients</div></div></div>
+            <div class="stat-card"><div class="stat-icon si-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="stat-val">${t.total_scans||0}</div><div class="stat-lbl">Scans</div></div></div>
+            <div class="stat-card"><div class="stat-icon si-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div><div><div class="stat-val">${t.severe||0}</div><div class="stat-lbl">Severe Cases</div></div></div>
+            <div class="stat-card"><div class="stat-icon si-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></div><div><div class="stat-val">${t.avg_confidence||0}%</div><div class="stat-lbl">Avg Confidence</div></div></div>
+        </div>
+        <div class="two-col">
+            <div class="card"><div class="card-header"><span class="card-title">Severity Distribution</span></div>
+                <div class="card-body p0"><div class="tbl-wrap"><table>
+                    <thead><tr><th>Severity</th><th>Type</th><th>Cases</th><th>Avg Conf.</th></tr></thead>
+                    <tbody>${(data.severity_dist||[]).map(r=>`<tr><td>${sevBadge(r.severity)}</td><td>${esc(r.type||'—')}</td><td><strong>${r.cases}</strong></td><td>${r.avg_conf||0}%</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">No data yet</td></tr>'}</tbody>
+                </table></div></div>
+            </div>
+            <div class="card"><div class="card-header"><span class="card-title">Monthly Trend (6 months)</span></div>
+                <div class="card-body p0"><div class="tbl-wrap"><table>
+                    <thead><tr><th>Month</th><th>Total</th><th>Severe</th><th>Moderate</th><th>Mild</th></tr></thead>
+                    <tbody>${(data.monthly||[]).map(r=>`<tr><td><strong>${esc(r.month)}</strong></td><td>${r.cases}</td><td style="color:#dc2626;font-weight:600">${r.severe||0}</td><td style="color:#d97706;font-weight:600">${r.moderate||0}</td><td style="color:#16a34a;font-weight:600">${r.mild||0}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;padding:20px;color:#94a3b8">No data yet</td></tr>'}</tbody>
+                </table></div></div>
+            </div>
+        </div>
+        <div class="card"><div class="card-header"><span class="card-title">Summary</span></div><div class="card-body"><div class="three-col">
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:4px">TOTAL RESULTS</div><div style="font-size:1.4rem;font-weight:700">${t.total_results||0}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:4px">REVIEWED</div><div style="font-size:1.4rem;font-weight:700">${t.reviewed_results||0}</div></div>
+            <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;margin-bottom:4px">PENDING REFERRALS</div><div style="font-size:1.4rem;font-weight:700">${t.pending_referrals||0}</div></div>
+        </div></div></div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Analytics</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+async function audit() {
+    if (!canSee(['view_audit_log'])) return denied();
+    try {
+        const logs=await apiFetch('audit_log.php').catch(()=>[]);
+        setHTML(`
+        <div class="page-header"><div><div class="page-title">Audit Log</div><div class="page-sub">Immutable system activity trail</div></div></div>
+        <div class="card"><div class="card-body p0"><div class="tbl-wrap"><table>
+            <thead><tr><th>Action</th><th>Entity</th><th>User</th><th>IP</th><th>Time</th></tr></thead>
+            <tbody>${logs.map(l=>`<tr>
+                <td><span class="badge badge-info">${esc(l.action||'—')}</span></td>
+                <td><span class="td-sub">${esc((l.entity_type||'')+' '+(l.entity_id||''))}</span></td>
+                <td>${esc(l.user_name||l.username||'System')}</td>
+                <td style="font-size:.72rem;font-family:var(--mono)">${esc(l.ip_address||'—')}</td>
+                <td style="font-size:.72rem">${fmtDate(l.created_at)}</td>
+            </tr>`).join('')||'<tr><td colspan="5" style="text-align:center;padding:40px;color:#94a3b8">No log entries</td></tr>'}</tbody>
+        </table></div></div></div>`);
+    } catch(e){setHTML(`<div class="page-header"><div class="page-title">Audit Log</div></div><div style="padding:40px;text-align:center;color:#dc2626">${esc(e.message)}</div>`);}
+}
+function permissions() {
+    const perms=currentUser?.permissions||[];
+    const modules=['patients','scans','results','reports','referrals','treatments','users','analytics','system'];
+    setHTML(`
+    <div class="page-header"><div><div class="page-title">Roles &amp; Permissions</div><div class="page-sub">Your current access level</div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Your Permissions</span><span class="badge badge-${currentUser.role||'admin'}">${esc((currentUser.role||'').toUpperCase())}</span></div>
+    <div class="card-body p0"><div class="tbl-wrap"><table>
+        <thead><tr><th>Module</th><th>Permissions Granted</th></tr></thead>
+        <tbody>${modules.map(m=>{const mp=perms.filter(p=>p.includes(m.replace(/s$/,''))||p.includes(m));return mp.length?`<tr><td><strong style="text-transform:capitalize">${m}</strong></td><td>${mp.map(p=>`<span class="badge badge-success" style="margin:2px">${esc(p)}</span>`).join('')}</td></tr>`:''}).filter(Boolean).join('')||'<tr><td colspan="2" style="text-align:center;padding:20px;color:#94a3b8">No permissions assigned</td></tr>'}</tbody>
+    </table></div></div></div>`);
+}
+</script>
+</body>
+</html>

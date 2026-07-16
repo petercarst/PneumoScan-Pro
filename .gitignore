@@ -1,0 +1,17 @@
+# Local tooling state
+.claude/
+
+# Secrets — never commit
+api/.env
+
+# Runtime data — user-uploaded scans and generated Grad-CAM heatmaps
+uploads/*
+!uploads/.gitkeep
+
+# Python
+api/__pycache__/
+*.pyc
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
